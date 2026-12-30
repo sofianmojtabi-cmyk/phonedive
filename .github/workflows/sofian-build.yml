@@ -124,6 +124,33 @@ jobs:
             '    <solid android:color="#0A0E17" />' \
             '</shape>' > "$RES/drawable/ic_launcher_background_sky.xml"
 
+      - name: Google only
+        working-directory: .
+        run: |
+          set -euo pipefail
+          python3 - <<'PYEOF'
+          p = 'android/app/src/main/java/app/phonedive/MainActivity.kt'
+          s = open(p).read()
+          n0 = len(s)
+          skydive = '                addView(aiChoice("skydive", "ChatGPT", getString(R.string.setup_ai_chatgpt_about)) {\n                    signInForSetup(R.string.skydive_opening, "skydive") { skydiveAuth.signIn(this@MainActivity) }\n                }, lp(bottom = 8))\n'
+          print('skydive block found:', skydive in s)
+          s = s.replace(skydive, '')
+          more = '                if (showMoreAi) {\n                    addView(aiChoice("chatgpt", getString(R.string.setup_ai_single), getString(R.string.setup_ai_single_about)) {\n                        signInForSetup(R.string.toast_opening_chatgpt, "chatgpt") { chatGptAuth.signIn(this@MainActivity) }\n                    })\n                } else {\n                    addView(setupLink(getString(R.string.setup_ai_more)) { showMoreAi = true; refresh() })\n                }\n'
+          print('more block found:', more in s)
+          s = s.replace(more, '')
+          start = s.index('        val items = listOf(')
+          end = s.index('        for ((id, title, tag) in items)')
+          new_items = '        val items = listOf(\n            Triple("gemini_live", "Gemini Live", getString(R.string.provider_tag_free_voice_vision)),\n            Triple("gemini_flash", "Gemini 3.8 Flash", getString(R.string.provider_tag_free_api)),\n        )\n'
+          s = s[:start] + new_items + s[end:]
+          open(p, 'w').write(s)
+          print('MainActivity bytes', n0, '->', len(s))
+          q = 'android/app/src/main/java/app/phonedive/Prefs.kt'
+          t = open(q).read()
+          t = t.replace('?: if (!geminiKey.isNullOrBlank()) "gemini_live" else "deepseek"', '?: "gemini_live"')
+          open(q, 'w').write(t)
+          print('Prefs default provider set to gemini_live')
+          PYEOF
+
       - name: Build the APK
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
