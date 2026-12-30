@@ -61,7 +61,7 @@ jobs:
           set -euo pipefail
           RES=android/app/src/main/res
           SRC=android/app/src/main/java
-          while IFS= read -r f; do sed -i "s/PhoneDive/${NAME}/g" "$f"; done < <(grep -rl 'PhoneDive' "$RES" || true)
+          while IFS= read -r f; do perl -0777 -pi -e 's{>([^<>]*PhoneDive[^<>]*)<}{ my $t=$1; $t=~s/PhoneDive/$ENV{NAME}/g; ">$t<" }ge' "$f"; done < <(grep -rl 'PhoneDive' "$RES" || true)
           while IFS= read -r f; do
             sed -i -E \
               -e "s/\"PhoneDive\"/\"${NAME}\"/g" \
