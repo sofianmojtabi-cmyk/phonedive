@@ -26,7 +26,7 @@ on:
       publish:
         description: "Publish the APK as a release in this repo"
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: write
@@ -66,11 +66,13 @@ jobs:
             sed -i -E \
               -e "s/\"PhoneDive\"/\"${NAME}\"/g" \
               -e "s/\"PhoneDive \"/\"${NAME} \"/g" \
+              -e "s/\"PhoneDive /\"${NAME} /g" \
               -e "s/ PhoneDive / ${NAME} /g" \
               -e "s/PhoneDive([ '])([a-z])/${NAME}\1\2/g" \
               -e "s/You are PhoneDive/You are ${NAME}/g" \
               "$f"
           done < <(grep -rl 'PhoneDive' "$SRC" || true)
+          sed -i "s/${NAME} Controls/${NAME}/g" "$RES/values/strings.xml" "$RES/values-ar/strings.xml"
           sed -i "s/applicationId = \"app.phonedive\"/applicationId = \"${APPID}\"/" android/app/build.gradle.kts
           sed -i -E "s/versionName = \"[^\"]*\"/versionName = \"${VNAME}\"/; s/versionCode = [0-9]+/versionCode = ${VCODE}/" android/app/build.gradle.kts
           sed -i "s#https://github.com/tamtom/phonedive#https://github.com/${GITHUB_REPOSITORY}#g" "$SRC/app/phonedive/Updates.kt" "$SRC/app/phonedive/OpenRouter.kt"
@@ -129,6 +131,20 @@ jobs:
           path: |
             android/SofianXPower.apk
             android/SofianXPower.apk.sha256
+
+      - name: Stage the APK for pickup
+        if: ${{ !inputs.publish }}
+        working-directory: .
+        run: |
+          set -euo pipefail
+          git config user.name "Sofian X Power"
+          git config user.email "sofianmojtabi-cmyk@users.noreply.github.com"
+          git checkout --orphan pickup
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          cp android/SofianXPower.apk .
+          git add -f SofianXPower.apk
+          git commit -m "APK for pickup" || true
+          git push -f origin pickup
 
       - name: Publish the APK
         if: ${{ inputs.publish }}
