@@ -73,6 +73,7 @@ jobs:
               "$f"
           done < <(grep -rl 'PhoneDive' "$SRC" || true)
           sed -i "s/${NAME} Controls/${NAME}/g" "$RES/values/strings.xml" "$RES/values-ar/strings.xml"
+          for f in "$RES/values/strings.xml" "$RES/values-ar/strings.xml"; do sed -i 's#<string name="update_check">#<string name="update_check">Sofian X Power · #' "$f"; done
           sed -i "s/applicationId = \"app.phonedive\"/applicationId = \"${APPID}\"/" android/app/build.gradle.kts
           sed -i -E "s/versionName = \"[^\"]*\"/versionName = \"${VNAME}\"/; s/versionCode = [0-9]+/versionCode = ${VCODE}/" android/app/build.gradle.kts
           sed -i "s#https://github.com/tamtom/phonedive#https://github.com/${GITHUB_REPOSITORY}#g" "$SRC/app/phonedive/Updates.kt" "$SRC/app/phonedive/OpenRouter.kt"
@@ -86,8 +87,6 @@ jobs:
 
       - name: New icon
         working-directory: .
-        env:
-          ICON: ${{ inputs.icon_text }}
         run: |
           set -euo pipefail
           RES=android/app/src/main/res
@@ -96,12 +95,21 @@ jobs:
             exit 0
           fi
           convert -size 1024x1024 xc:none -fill '#0A0E17' -draw 'roundrectangle 0,0,1023,1023,225,225' \
-            -fill none -stroke '#2F6BFF' -strokewidth 34 -draw 'circle 512,512 512,120' \
-            -stroke none -fill white -font DejaVu-Sans-Bold -pointsize 400 -gravity center -annotate +0+0 "${ICON}" /tmp/master.png
+            -fill none -stroke '#1B2A4A' -strokewidth 16 -draw 'circle 512,512 512,90' \
+            -fill '#2F6BFF' -stroke none \
+            -draw 'roundrectangle 277,412,347,612,32,32' \
+            -draw 'roundrectangle 377,312,447,712,32,32' \
+            -draw 'roundrectangle 477,232,547,792,32,32' \
+            -draw 'roundrectangle 577,312,647,712,32,32' \
+            -draw 'roundrectangle 677,412,747,612,32,32' /tmp/master.png
           convert /tmp/master.png \( -size 1024x1024 xc:black -fill white -draw 'circle 512,512 512,0' \) \
             -alpha off -compose CopyOpacity -composite /tmp/round.png
-          convert -size 432x432 xc:none -fill white -font DejaVu-Sans-Bold -pointsize 200 -gravity center \
-            -annotate +0+0 "${ICON}" "$RES/drawable-nodpi/ic_launcher_foreground.png"
+          convert -size 432x432 xc:none -fill '#2F6BFF' \
+            -draw 'roundrectangle 116,174,146,258,12,12' \
+            -draw 'roundrectangle 158,132,188,300,12,12' \
+            -draw 'roundrectangle 200,98,230,334,12,12' \
+            -draw 'roundrectangle 242,132,272,300,12,12' \
+            -draw 'roundrectangle 284,174,314,258,12,12' "$RES/drawable-nodpi/ic_launcher_foreground.png"
           for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
             k="${d%%:*}"; s="${d##*:}"
             convert /tmp/master.png -resize "${s}x${s}" "$RES/mipmap-$k/ic_launcher.png"
