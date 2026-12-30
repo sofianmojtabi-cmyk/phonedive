@@ -90,11 +90,13 @@ jobs:
         run: |
           set -euo pipefail
           RES=android/app/src/main/res
-          if ! command -v convert >/dev/null 2>&1; then
+          IM=""
+          if command -v magick >/dev/null 2>&1; then IM="magick"; elif command -v convert >/dev/null 2>&1; then IM="convert"; fi
+          if [ -z "$IM" ]; then
             echo "ImageMagick is missing, keeping the original icon."
             exit 0
           fi
-          convert -size 1024x1024 xc:none -fill '#0A0E17' -draw 'roundrectangle 0,0,1023,1023,225,225' \
+          "$IM" -size 1024x1024 xc:none -fill '#0A0E17' -draw 'roundrectangle 0,0,1023,1023,225,225' \
             -fill none -stroke '#1B2A4A' -strokewidth 16 -draw 'circle 512,512 512,90' \
             -fill '#2F6BFF' -stroke none \
             -draw 'roundrectangle 277,412,347,612,32,32' \
@@ -102,9 +104,9 @@ jobs:
             -draw 'roundrectangle 477,232,547,792,32,32' \
             -draw 'roundrectangle 577,312,647,712,32,32' \
             -draw 'roundrectangle 677,412,747,612,32,32' /tmp/master.png
-          convert /tmp/master.png \( -size 1024x1024 xc:black -fill white -draw 'circle 512,512 512,0' \) \
+          "$IM" /tmp/master.png \( -size 1024x1024 xc:black -fill white -draw 'circle 512,512 512,0' \) \
             -alpha off -compose CopyOpacity -composite /tmp/round.png
-          convert -size 432x432 xc:none -fill '#2F6BFF' \
+          "$IM" -size 432x432 xc:none -fill '#2F6BFF' \
             -draw 'roundrectangle 116,174,146,258,12,12' \
             -draw 'roundrectangle 158,132,188,300,12,12' \
             -draw 'roundrectangle 200,98,230,334,12,12' \
